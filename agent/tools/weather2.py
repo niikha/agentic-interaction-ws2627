@@ -37,7 +37,7 @@ class Weather2(Tool):
             "additionalProperties": False,
         }
 
-    def run(self, arguments_json: str) -> str:
+    def run(self, arguments_json: str, is_preview: bool) -> str:
         arguments = json.loads(arguments_json)
 
         #Parse city and date

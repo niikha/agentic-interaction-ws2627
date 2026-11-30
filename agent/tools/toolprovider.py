@@ -1,5 +1,5 @@
 from time import perf_counter
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from ..logger import Event, Logger
 from .readcalendar import ReadCalendar
@@ -11,12 +11,12 @@ from .writecalendar import WriteCalendar
 
 
 class ToolProvider:
-    def __init__(self, run_logger: Logger, model: Optional[str]) -> None:
+    def __init__(self, run_logger: Logger, condition: str) -> None:
         self.run_logger = run_logger
-        self.run_logger.model = model
+        self.is_preview = condition != "direct"
         self.tools: List[Tool] = [
             ReadCalendar(),
-            WriteCalendar(),
+            WriteCalendar(run_logger),
             Weather(),
             #Weather2(),
             Transit()
@@ -53,7 +53,7 @@ class ToolProvider:
             if registered_tool is None:
                 raise ValueError(f"Unsupported tool: {name}")
 
-            result = registered_tool.run(arguments_json)
+            result = registered_tool.run(arguments_json, self.is_preview)
             result_args = {"result": result}
             succeeded = True
             return result

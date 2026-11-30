@@ -42,7 +42,7 @@ class Transit(Tool):
             "additionalProperties": False,
         }
 
-    def run(self, arguments_json: str) -> str:
+    def run(self, arguments_json: str, is_preview: bool) -> str:
         arguments = json.loads(arguments_json)
         from_city = arguments["from"].strip()
         to_city = arguments["to"].strip()

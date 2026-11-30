@@ -10,19 +10,22 @@ class Event(str, Enum):
     USER_TASK = "user_task"
     TOOL_CALL = "tool_call"
     TOOL_RESULT = "tool_result"
+    APPROVAL_REQUEST = "approval_request"
+    APPROVAL_GRANTED = "approval_granted"
+    APPROVAL_DENIED = "approval_denied"
     FINAL = "final"
     ERROR = "error"
 
 
 class Logger:
-    def __init__(self) -> None:
+    def __init__(self, condition: str, model: Optional[str]) -> None:
         self.run_id = str(uuid4())
-        self.model: Optional[str] = None
+        self.model = model
+        self.condition = condition
         log_directory = Path(__file__).resolve().parent.parent / "log"
         log_directory.mkdir(parents=True, exist_ok=True)
         log_date = datetime.now(timezone.utc).date().isoformat()
         self.log_file = log_directory / f"{log_date}.jsonl"
-        self.log_file.touch()
 
     def get_log_file_name(self) -> str:
         return str(self.log_file)
@@ -44,6 +47,7 @@ class Logger:
             "args": args,
             "ok": ok,
             "model": self.model,
+            "condition": self.condition,
             "duration_ms": duration_ms,
         }
         with self.log_file.open("a", encoding="utf-8") as log_file:

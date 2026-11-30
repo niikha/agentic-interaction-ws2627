@@ -1,11 +1,15 @@
 import argparse
+import os
 
-from .llmconnection import run_agent_loop
+from .llmconnection import MODEL, run_agent_loop
 from .logger import Event, Logger
+
+CONDITIONS = ("direct", "preview")
 
 
 def main() -> str:
-    run_logger = Logger()
+    condition = os.environ.get("CONDITION", "").strip().lower()
+    run_logger = Logger(condition, MODEL)
 
     try:
         parser = argparse.ArgumentParser()
@@ -14,11 +18,18 @@ def main() -> str:
 
         parser.add_argument("value")
         args = parser.parse_args()
+
+        if condition not in CONDITIONS:
+            raise ValueError(
+                f"CONDITION must be set to one of {', '.join(CONDITIONS)} "
+                f"(got: {condition!r}). "
+            )
+
         run_logger.log_event(Event.USER_TASK, args={"message": args.value})
 
         #call OpenAI API with request
 
-        content = run_agent_loop(args.value, run_logger)
+        content = run_agent_loop(args.value, run_logger, condition)
 
         run_logger.log_event(Event.FINAL, args={"message": content})
         return content

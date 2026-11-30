@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import date
+from datetime import date, time
 from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import urlopen
@@ -26,6 +26,13 @@ class Utils:
         if parsed_date.isoformat() != value:
             raise ValueError(f"Date must use YYYY-MM-DD format: {value}")
         return parsed_date
+
+    @staticmethod
+    def parse_time(value: str) -> time:
+        parsed_time = time.fromisoformat(value)
+        if parsed_time.strftime("%H:%M") != value:
+            raise ValueError(f"Time must use HH:MM format: {value}")
+        return parsed_time
 
     @staticmethod
     def fetch_data_from_base_url(path: str, not_found_message: str) -> str:

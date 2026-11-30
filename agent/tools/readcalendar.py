@@ -29,7 +29,7 @@ class ReadCalendar(Tool):
             "additionalProperties": False,
         }
 
-    def run(self, arguments_json: str) -> str:
+    def run(self, arguments_json: str, is_preview: bool) -> str:
         arguments = json.loads(arguments_json)
         date_string = arguments["date"]
         Utils.parse_date(date_string)

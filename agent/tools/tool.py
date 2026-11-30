@@ -14,13 +14,10 @@ class Tool(ABC):
         raise NotImplementedError
 
     @property
+    @abstractmethod
     def parameters(self) -> Dict[str, Any]:
-        return {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": False,
-        }
+        raise NotImplementedError
 
     @abstractmethod
-    def run(self, arguments_json: str) -> str:
+    def run(self, arguments_json: str, is_preview: bool) -> str:
         raise NotImplementedError
