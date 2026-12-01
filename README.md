@@ -64,6 +64,8 @@ The `CONDITION` variable selects how write actions are handled:
 
 Read-only tools (calendar, weather, transit) always run without approval. The reasoning behind which actions need approval is documented in [DELEGATION.md](DELEGATION.md).
 
+In its current form, this violates the ninth Amershi guideline (Support efficient correction). Irreversible actions made by the agent (e.g. creating an appointment) currently can not be undone or changed from within the agent.
+
 ## Logs
 
 Each run writes JSON Lines events to `log/YYYY-MM-DD.jsonl` (UTC date). Every entry contains a timestamp, a run ID, the event type, the tool name and arguments, whether it succeeded, the model, the condition, and, for tool results, the duration in milliseconds.
