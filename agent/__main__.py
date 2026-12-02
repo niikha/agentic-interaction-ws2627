@@ -9,6 +9,13 @@ CONDITIONS = ("direct", "preview")
 
 def main() -> str:
     condition = os.environ.get("CONDITION", "").strip().lower()
+
+    # Validate before argparse so a missing/empty CONDITION is always reported,
+    # even when the positional argument is also missing.
+    if condition not in CONDITIONS:
+        got = "not set" if not condition else f"got: {condition!r}"
+        return f"CONDITION must be set to one of:\n {', '.join(CONDITIONS)} \n({got})."
+
     run_logger = Logger(condition, MODEL)
 
     try:
@@ -18,12 +25,6 @@ def main() -> str:
 
         parser.add_argument("value")
         args = parser.parse_args()
-
-        if condition not in CONDITIONS:
-            raise ValueError(
-                f"CONDITION must be set to one of {', '.join(CONDITIONS)} "
-                f"(got: {condition!r}). "
-            )
 
         run_logger.log_event(Event.USER_TASK, args={"message": args.value})
 
