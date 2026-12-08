@@ -2,6 +2,7 @@ from time import perf_counter
 from typing import Any, Dict, List
 
 from ..logger import Event, Logger
+from ..utils import Utils
 from .readcalendar import ReadCalendar
 from .tool import Tool
 from .transit import Transit
@@ -59,10 +60,7 @@ class ToolProvider:
             return result
 
         except Exception as error:
-            result_args = {
-                "exception_type": type(error).__name__,
-                "exception": str(error),
-            }
+            result_args = Utils.error_to_args(error)
             return f"An error occurred while running tool '{name}': {error}"
 
         finally:

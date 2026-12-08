@@ -5,6 +5,7 @@ from typing import Any, Optional
 from .context import Context, ContextData
 from .llmconnection import MODEL, run_agent_loop
 from .logger import Event, Logger
+from .utils import Utils
 
 CONDITIONS = ("direct", "preview")
 
@@ -134,10 +135,7 @@ def main() -> str:
     except Exception as error:
         run_logger.log_event(
             Event.ERROR,
-            args={
-                "exception_type": type(error).__name__,
-                "exception": str(error),
-            },
+            args=Utils.error_to_args(error),
             ok=False,
         )
         return f"An error occurred while running the agent: \n\n{error}\n\n" \

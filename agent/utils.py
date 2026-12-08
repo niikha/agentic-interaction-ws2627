@@ -1,6 +1,6 @@
 import os
 from datetime import date, time
-from typing import Optional
+from typing import Any, Optional
 from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import urlopen
@@ -33,6 +33,14 @@ class Utils:
         if parsed_time.strftime("%H:%M") != value:
             raise ValueError(f"Time must use HH:MM format: {value}")
         return parsed_time
+
+    # Log arguments describing an exception.
+    @staticmethod
+    def error_to_args(error: Exception) -> dict[str, Any]:
+        return {
+            "exception_type": type(error).__name__,
+            "exception": str(error),
+        }
 
     # Return the response body as text. On a 404, return not_found_message if
     # it is given; otherwise the error is raised.
