@@ -19,6 +19,12 @@ class QuietHours:
     start: time
     end: time
 
+    def contains(self, moment: time) -> bool:
+        """Start is inclusive, end exclusive. Handles ranges over midnight (22:00-07:00)."""
+        if self.start <= self.end:
+            return self.start <= moment < self.end
+        return moment >= self.start or moment < self.end
+
 
 @dataclass(frozen=True)
 class ContextData:
@@ -47,6 +53,9 @@ class ContextData:
                 for signal in data.get("signals", [])
             ],
         )
+
+    def is_quiet_time(self) -> bool:
+        return self.quiet_hours.contains(self.now.time())
 
     def to_json(self) -> dict[str, Any]:
         """Return the context in the same format as context.json."""

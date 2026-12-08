@@ -45,6 +45,8 @@ Alternatively, start the agent with `--trigger` instead of a prompt. The model t
 python -m agent --trigger
 ```
 
+If the context's `now` time (see below) falls within the quiet hours, a triggered run ends immediately without calling the model and prints why. Quiet hours include their start time but not their end time, and may span midnight (e.g. `22:00` to `07:00`). A triggered run also ends immediately, with a message, if the context contains no signals. Quiet hours are checked first. Runs with an explicit prompt ignore both checks.
+
 Pass either a prompt or `--trigger`, not both. `CONDITION` is required in both cases.
 
 At the start of every run, the agent fetches `{DATA_BASE_URL}/context.json` (current time, quiet hours, home city, and signals) and adds it to the system prompt. If the context cannot be fetched, the run fails.
@@ -81,7 +83,7 @@ In its current form, this violates the ninth Amershi guideline (Support efficien
 
 Each run writes JSON Lines events to `log/YYYY-MM-DD.jsonl` (UTC date). Every entry contains a timestamp, a run ID, the event type, the tool name and arguments, whether it succeeded, the model, the condition, and, for tool results, the duration in milliseconds.
 
-Event types: `context`, `user_task`, `tool_call`, `tool_result`, `approval_request`, `approval_granted`, `approval_denied`, `final`, `error`. The `user_task` event also records whether the run was started with `--trigger`; for triggered runs its message is `null`.
+Event types: `context`, `user_task`, `tool_call`, `tool_result`, `approval_request`, `approval_granted`, `approval_denied`, `final`, `error`. The `user_task` event also records whether the run was started with `--trigger`; for triggered runs its message is `null`. A skipped triggered run logs a `final` event with `"skipped": "quiet_hours"` or `"skipped": "no_signals"`.
 
 ## Project structure
 

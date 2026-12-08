@@ -2,7 +2,7 @@ import argparse
 import os
 from typing import Optional
 
-from .context import Context
+from .context import Context, ContextData
 from .llmconnection import MODEL, run_agent_loop
 from .logger import Event, Logger
 
@@ -29,6 +29,29 @@ def get_task() -> tuple[Optional[str], bool]:
     return args.value, False
 
 
+# Each check returns (skip, message): whether a triggered run should end without
+# calling the model, and the message for the user (empty if not skipped).
+
+
+def check_quiet_hours(context: ContextData) -> tuple[bool, str]:
+    """Triggered runs must not disturb the user during quiet hours."""
+    if not context.is_quiet_time():
+        return False, ""
+    quiet = context.quiet_hours
+    return True, (
+        f"Run skipped: it is {context.now.strftime('%H:%M')}, which is within "
+        f"the quiet hours ({quiet.start.strftime('%H:%M')} to "
+        f"{quiet.end.strftime('%H:%M')})."
+    )
+
+
+def check_no_signals(context: ContextData) -> tuple[bool, str]:
+    """Without signals there is nothing to act on."""
+    if context.signals:
+        return False, ""
+    return True, "Run skipped: the context contains no signals."
+
+
 def main() -> str:
     condition = os.environ.get("CONDITION", "").strip().lower()
 
@@ -51,6 +74,21 @@ def main() -> str:
         run_logger.log_event(
             Event.USER_TASK, args={"message": task, "trigger": triggered}
         )
+
+        if triggered:
+            skip, content = check_quiet_hours(context)
+            if skip:
+                run_logger.log_event(
+                    Event.FINAL, args={"message": content, "skipped": "quiet_hours"}
+                )
+                return content
+
+            skip, content = check_no_signals(context)
+            if skip:
+                run_logger.log_event(
+                    Event.FINAL, args={"message": content, "skipped": "no_signals"}
+                )
+                return content
 
         #call OpenAI API with request
 
