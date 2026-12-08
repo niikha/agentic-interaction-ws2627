@@ -44,7 +44,13 @@ Alternatively, start the agent with `--trigger` instead of a prompt. The agent t
 ```text
 You have been activated for the following reason:
 - travel_time: Zwischen Standup in Ulm (bis 10:00) und ...
-Create a feasible solution using your tools if you can, or explain why if you can't.
+Act on this using your tools if you can, or briefly explain why if you can't.
+Before creating a calendar entry, check the calendar and, for travel, the train connections. Only create entries for a feasible solution:
+- A new entry must not overlap any existing appointment.
+- A train must depart after the previous appointment ends and arrive before the next appointment starts.
+- A travel entry must use the train's actual departure and arrival times.
+- Only use connections and times from the returned data.
+If no option meets all of these rules, create nothing and say that no feasible solution exists and why.
 ```
 
 Each loop starts without the history of the previous ones. After all loops have finished, the model's answers are printed together, separated by a blank line. If a loop fails, the remaining signals are not processed.
@@ -91,7 +97,7 @@ In its current form, this violates the ninth Amershi guideline (Support efficien
 
 Each run writes JSON Lines events to `log/YYYY-MM-DD.jsonl` (UTC date). Every entry contains a timestamp, a run ID, the event type, the tool name and arguments, whether it succeeded, the model, the condition, and, for tool results, the duration in milliseconds.
 
-Event types: `context`, `user_task`, `tool_call`, `tool_result`, `approval_request`, `approval_granted`, `approval_denied`, `final`, `error`. The `user_task` event records the task sent to the model and whether the run was started with `--trigger`. In triggered runs, each signal's `user_task` and `final` events also carry its `signal_index` (starting at 1); all loops of a run share one run ID. A skipped triggered run logs no `user_task`, only a `final` event with `"skipped": "quiet_hours"` or `"skipped": "no_signals"`.
+Event types: `context`, `user_task`, `trigger_signal`, `tool_call`, `tool_result`, `approval_request`, `approval_granted`, `approval_denied`, `final`, `error`. A run with a prompt starts with a `user_task` event that records the prompt. In a triggered run, each signal's loop starts with a `trigger_signal` event that records the task sent to the model; this event and the loop's `final` event also carry the `signal_index` (starting at 1) and `signal_type`. All loops of a run share one run ID. A skipped triggered run logs no `trigger_signal`, only a `final` event with `"skipped": "quiet_hours"` or `"skipped": "no_signals"`.
 
 ## Project structure
 

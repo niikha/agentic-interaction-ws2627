@@ -9,6 +9,7 @@ from uuid import uuid4
 class Event(str, Enum):
     CONTEXT = "context"
     USER_TASK = "user_task"
+    TRIGGER_SIGNAL = "trigger_signal"
     TOOL_CALL = "tool_call"
     TOOL_RESULT = "tool_result"
     APPROVAL_REQUEST = "approval_request"

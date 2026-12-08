@@ -1,6 +1,6 @@
 import argparse
 import os
-from typing import Optional
+from typing import Any, Optional
 
 from .context import Context, ContextData
 from .llmconnection import MODEL, run_agent_loop
@@ -57,14 +57,14 @@ def run_task(
     context: ContextData,
     run_logger: Logger,
     condition: str,
-    signal_index: Optional[int] = None,
+    start_event: Event,
+    log_args: Optional[dict[str, Any]] = None,
 ) -> str:
-    """Run one agent loop for a task and log its start and result."""
-    log_args = {"trigger": signal_index is not None}
-    if signal_index is not None:
-        log_args["signal_index"] = signal_index
+    """Run one agent loop for a task. Logs start_event with the task and a final
+    event with the result; log_args is added to both."""
+    log_args = log_args or {}
 
-    run_logger.log_event(Event.USER_TASK, args={"message": task, **log_args})
+    run_logger.log_event(start_event, args={"message": task, **log_args})
 
     #call OpenAI API with request
 
@@ -94,7 +94,7 @@ def main() -> str:
         run_logger.log_event(Event.CONTEXT, args=context.to_json())
 
         if not triggered:
-            return run_task(task, context, run_logger, condition)
+            return run_task(task, context, run_logger, condition, Event.USER_TASK)
 
         skip, content = check_quiet_hours(context)
         if skip:
@@ -116,9 +116,17 @@ def main() -> str:
             task = (
                 f"You have been activated for the following reason:\n"
                 f"{signal.to_prompt()}\n"
-                f"Create a feasible solution using your tools if you can, or briefly explain why if you can't."
+                f"Using your tools, check if there is a feasible solution and act on it if yes."
+                f"If you can't, briefly explain why not."
             )
-            content = run_task(task, context, run_logger, condition, signal_index)
+            content = run_task(
+                task,
+                context,
+                run_logger,
+                condition,
+                Event.TRIGGER_SIGNAL,
+                {"signal_index": signal_index, "signal_type": signal.type},
+            )
             answers.append(content)
         return "\n\n".join(answers)
 
