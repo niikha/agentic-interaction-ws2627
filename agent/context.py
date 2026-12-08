@@ -1,3 +1,4 @@
+import json
 import os
 from dataclasses import dataclass, field, replace
 from datetime import datetime, time
@@ -22,8 +23,8 @@ class QuietHours:
     start: time
     end: time
 
+    # Start is inclusive, end exclusive. Handles ranges over midnight (22:00-07:00).
     def contains(self, moment: time) -> bool:
-        """Start is inclusive, end exclusive. Handles ranges over midnight (22:00-07:00)."""
         if self.start <= self.end:
             return self.start <= moment < self.end
         return moment >= self.start or moment < self.end
@@ -57,9 +58,6 @@ class ContextData:
             ],
         )
 
-    def is_quiet_time(self) -> bool:
-        return self.quiet_hours.contains(self.now.time())
-
     def to_json(self) -> dict[str, Any]:
         return {
             "now": self.now.isoformat(timespec="minutes"),
@@ -83,13 +81,13 @@ class ContextData:
 
 
 class Context:
+    # Fetch {DATA_BASE_URL}/context.json and parse it.
+    # If the NOW environment variable is set, it overrides the returned "now".
     @staticmethod
     def fetch() -> ContextData:
-        """Fetch {DATA_BASE_URL}/context.json and parse it.
-
-        If the NOW environment variable is set, it overrides the returned "now".
-        """
-        context = ContextData.from_json(Utils.fetch_json_from_base_url(CONTEXT_PATH))
+        context = ContextData.from_json(
+            json.loads(Utils.fetch_data_from_base_url(CONTEXT_PATH))
+        )
 
         now_override = os.environ.get("NOW", "").strip()
         if now_override:

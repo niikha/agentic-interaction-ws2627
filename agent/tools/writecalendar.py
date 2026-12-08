@@ -68,34 +68,31 @@ class WriteCalendar(Tool):
             "end_time": end_time,
             "title": title,
         }
+        summary = f" {date_string} {start_time}-{end_time}: {title}"
 
         #ask the user if needed
 
         if is_preview:
             self.run_logger.log_event(Event.APPROVAL_REQUEST, tool=self.name, args=appointment)
-            print(f"Should the following appointment be added to the calendar? [y\\N]\n"
-                  f" {date_string} {start_time}-{end_time}: {title}")
+            print(f"Should the following appointment be added to the calendar? [y\\N]\n{summary}")
             answer = input().strip().lower()
+            approved = answer == "y"
+
+            self.run_logger.log_event(
+                Event.APPROVAL_GRANTED if approved else Event.APPROVAL_DENIED,
+                tool=self.name,
+                args={"answer": answer},
+            )
 
             #action denied
 
-            if answer != "y":
-                self.run_logger.log_event(
-                    Event.APPROVAL_DENIED, tool=self.name, args={"answer": answer}
-                )
+            if not approved:
                 return json.dumps({"status": "not created", "reason": "User declined to create the appointment"})
-
-            #action approved
-            
-            self.run_logger.log_event(
-                Event.APPROVAL_GRANTED, tool=self.name, args={"answer": answer}
-            )
 
         CALENDAR_FILE.parent.mkdir(parents=True, exist_ok=True)
         with CALENDAR_FILE.open("a", encoding="utf-8") as calendar_file:
             calendar_file.write(json.dumps(appointment, ensure_ascii=False) + "\n")
 
-        print(f"An appointment was added to the calendar:\n"
-            f" {date_string} {start_time}-{end_time}: {title}")
+        print(f"An appointment was added to the calendar:\n{summary}")
 
         return json.dumps({"status": "created", "appointment": appointment})

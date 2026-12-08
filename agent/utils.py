@@ -1,7 +1,6 @@
-import json
 import os
 from datetime import date, time
-from typing import Any
+from typing import Optional
 from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import urlopen
@@ -35,25 +34,17 @@ class Utils:
             raise ValueError(f"Time must use HH:MM format: {value}")
         return parsed_time
 
+    # Return the response body as text. On a 404, return not_found_message if
+    # it is given; otherwise the error is raised.
     @staticmethod
-    def build_data_url(path: str) -> str:
-        return f"{DATA_BASE_URL.rstrip('/')}/{path.lstrip('/')}"
-
-    @staticmethod
-    def fetch_json_from_base_url(path: str) -> Any:
-        """Fetch and parse a JSON file. Unlike fetch_data_from_base_url, a 404 raises."""
-        with urlopen(Utils.build_data_url(path)) as response:
-            return json.loads(response.read().decode("utf-8"))
-
-    @staticmethod
-    def fetch_data_from_base_url(path: str, not_found_message: str) -> str:
-        url = Utils.build_data_url(path)
-
+    def fetch_data_from_base_url(
+        path: str, not_found_message: Optional[str] = None
+    ) -> str:
+        url = f"{DATA_BASE_URL.rstrip('/')}/{path.lstrip('/')}"
         try:
             with urlopen(url) as response:
-                result = response.read().decode("utf-8")
+                return response.read().decode("utf-8")
         except HTTPError as error:
-            if error.code != 404:
+            if error.code != 404 or not_found_message is None:
                 raise
-            result = not_found_message
-        return json.dumps(result)
+            return not_found_message

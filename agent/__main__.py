@@ -9,8 +9,8 @@ from .logger import Event, Logger
 CONDITIONS = ("direct", "preview")
 
 
+# Return the task (None when triggered) and whether --trigger was used.
 def get_task() -> tuple[Optional[str], bool]:
-    """Return the task (None when triggered) and whether --trigger was used."""
     parser = argparse.ArgumentParser(prog="python -m agent")
     parser.add_argument("value", nargs="?", help="The task for the agent.")
     parser.add_argument(
@@ -29,13 +29,9 @@ def get_task() -> tuple[Optional[str], bool]:
     return args.value, False
 
 
-# Each check returns (skip, message): whether a triggered run should end without
-# calling the model, and the message for the user (empty if not skipped).
-
-
+# Triggered runs must not disturb the user during quiet hours.
 def check_quiet_hours(context: ContextData) -> tuple[bool, str]:
-    """Triggered runs must not disturb the user during quiet hours."""
-    if not context.is_quiet_time():
+    if not context.quiet_hours.contains(context.now.time()):
         return False, ""
     quiet = context.quiet_hours
     return True, (
@@ -45,13 +41,15 @@ def check_quiet_hours(context: ContextData) -> tuple[bool, str]:
     )
 
 
+# Without signals there is nothing to act on.
 def check_no_signals(context: ContextData) -> tuple[bool, str]:
-    """Without signals there is nothing to act on."""
     if context.signals:
         return False, ""
     return True, "Run skipped: the context contains no signals."
 
 
+# Run one agent loop for a task. Logs start_event with the task and a final
+# event with the result; log_args is added to both.
 def run_task(
     task: str,
     context: ContextData,
@@ -60,8 +58,6 @@ def run_task(
     start_event: Event,
     log_args: Optional[dict[str, Any]] = None,
 ) -> str:
-    """Run one agent loop for a task. Logs start_event with the task and a final
-    event with the result; log_args is added to both."""
     log_args = log_args or {}
 
     run_logger.log_event(start_event, args={"message": task, **log_args})
@@ -93,8 +89,12 @@ def main() -> str:
         context = Context.fetch()
         run_logger.log_event(Event.CONTEXT, args=context.to_json())
 
+        #User task
+
         if not triggered:
             return run_task(task, context, run_logger, condition, Event.USER_TASK)
+
+        #Triggered run, check whether to skip
 
         skip, content = check_quiet_hours(context)
         if skip:
@@ -110,7 +110,8 @@ def main() -> str:
             )
             return content
 
-        # One agent loop per signal, one after the other.
+        #Run agent loop for each context signal
+
         answers = []
         for signal_index, signal in enumerate(context.signals, start=1):
             task = (
@@ -133,7 +134,6 @@ def main() -> str:
     except Exception as error:
         run_logger.log_event(
             Event.ERROR,
-            tool="main",
             args={
                 "exception_type": type(error).__name__,
                 "exception": str(error),
