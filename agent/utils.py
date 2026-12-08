@@ -1,6 +1,7 @@
 import json
 import os
 from datetime import date, time
+from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import urlopen
@@ -35,8 +36,18 @@ class Utils:
         return parsed_time
 
     @staticmethod
+    def build_data_url(path: str) -> str:
+        return f"{DATA_BASE_URL.rstrip('/')}/{path.lstrip('/')}"
+
+    @staticmethod
+    def fetch_json_from_base_url(path: str) -> Any:
+        """Fetch and parse a JSON file. Unlike fetch_data_from_base_url, a 404 raises."""
+        with urlopen(Utils.build_data_url(path)) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    @staticmethod
     def fetch_data_from_base_url(path: str, not_found_message: str) -> str:
-        url = f"{DATA_BASE_URL.rstrip('/')}/{path.lstrip('/')}"
+        url = Utils.build_data_url(path)
 
         try:
             with urlopen(url) as response:

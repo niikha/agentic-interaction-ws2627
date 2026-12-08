@@ -28,6 +28,7 @@ The agent answers prompts using daily calendar, weather, and train connection da
   | `OPENAI_BASE_URL` | API base URL passed to the OpenAI client. Use the host/base URL without appending the chat-completions route. |
   | `MODEL` | Model identifier sent with the completion request. |
   | `DATA_BASE_URL` | Root URL for the data files (see [Tools](#tools)). |
+  | `NOW` | Optional. Overrides the `now` time from `context.json`, e.g. `2026-10-29T07:20`. Leave it unset or empty to use the endpoint's value. The run fails if it is not a valid ISO date and time. |
   | `CONDITION` | Either `direct` or `preview` (case-insensitive). Controls whether write actions need user approval (see [Conditions](#conditions)). The run fails with an error if it is missing or has another value. |
 
 ## Run
@@ -37,6 +38,16 @@ From the repository root, pass the prompt as a quoted command-line argument:
 ```shell
 python -m agent "What is on the calendar on 2026-12-03?"
 ```
+
+Alternatively, start the agent with `--trigger` instead of a prompt. The model then receives only the system prompt and no user message.
+
+```shell
+python -m agent --trigger
+```
+
+Pass either a prompt or `--trigger`, not both. `CONDITION` is required in both cases.
+
+At the start of every run, the agent fetches `{DATA_BASE_URL}/context.json` (current time, quiet hours, home city, and signals) and adds it to the system prompt. If the context cannot be fetched, the run fails.
 
 The program prints the model's response. If an error occurs, it prints the error message and the path of the log file with details. If your `python` command uses another installation, run it with the Python environment where the dependencies are installed.
 
@@ -70,14 +81,15 @@ In its current form, this violates the ninth Amershi guideline (Support efficien
 
 Each run writes JSON Lines events to `log/YYYY-MM-DD.jsonl` (UTC date). Every entry contains a timestamp, a run ID, the event type, the tool name and arguments, whether it succeeded, the model, the condition, and, for tool results, the duration in milliseconds.
 
-Event types: `user_task`, `tool_call`, `tool_result`, `approval_request`, `approval_granted`, `approval_denied`, `final`, `error`.
+Event types: `context`, `user_task`, `tool_call`, `tool_result`, `approval_request`, `approval_granted`, `approval_denied`, `final`, `error`. The `user_task` event also records whether the run was started with `--trigger`; for triggered runs its message is `null`.
 
 ## Project structure
 
 ```text
 agent/
-  __main__.py        Entry point: parses the prompt, checks CONDITION, logs the run
+  __main__.py        Entry point: parses the prompt or --trigger, checks CONDITION, logs the run
   llmconnection.py   System prompt and the tool-calling loop with the OpenAI API
+  context.py         Context: fetches and parses {DATA_BASE_URL}/context.json
   logger.py          JSON Lines event logger
   utils.py           Date/time parsing, city name normalization, data fetching
   tools/

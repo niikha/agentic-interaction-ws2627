@@ -1,10 +1,32 @@
 import argparse
 import os
+from typing import Optional
 
+from .context import Context
 from .llmconnection import MODEL, run_agent_loop
 from .logger import Event, Logger
 
 CONDITIONS = ("direct", "preview")
+
+
+def get_task() -> tuple[Optional[str], bool]:
+    """Return the task (None when triggered) and whether --trigger was used."""
+    parser = argparse.ArgumentParser(prog="python -m agent")
+    parser.add_argument("value", nargs="?", help="The task for the agent.")
+    parser.add_argument(
+        "--trigger",
+        action="store_true",
+        help="Start the agent without a task.",
+    )
+    args = parser.parse_args()
+
+    if args.trigger and args.value is not None:
+        parser.error("pass either a task or --trigger, not both")
+    if args.trigger:
+        return None, True
+    if args.value is None:
+        parser.error("a task or --trigger is required")
+    return args.value, False
 
 
 def main() -> str:
@@ -19,18 +41,20 @@ def main() -> str:
     run_logger = Logger(condition, MODEL)
 
     try:
-        parser = argparse.ArgumentParser()
+        #Get task and log beginning of the run
 
-        #Get arument and log beginning of the run
+        task, triggered = get_task()
 
-        parser.add_argument("value")
-        args = parser.parse_args()
+        context = Context.fetch()
+        run_logger.log_event(Event.CONTEXT, args=context.to_json())
 
-        run_logger.log_event(Event.USER_TASK, args={"message": args.value})
+        run_logger.log_event(
+            Event.USER_TASK, args={"message": task, "trigger": triggered}
+        )
 
         #call OpenAI API with request
 
-        content = run_agent_loop(args.value, run_logger, condition)
+        content = run_agent_loop(task, context, run_logger, condition)
 
         run_logger.log_event(Event.FINAL, args={"message": content})
         return content
