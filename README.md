@@ -39,7 +39,15 @@ From the repository root, pass the prompt as a quoted command-line argument:
 python -m agent "What is on the calendar on 2026-12-03?"
 ```
 
-Alternatively, start the agent with `--trigger` instead of a prompt. The model then receives only the system prompt and no user message.
+Alternatively, start the agent with `--trigger` instead of a prompt. The agent then runs one separate agent loop per signal in the context (see below), one after the other, with this task:
+
+```text
+You have been activated for the following reason:
+- travel_time: Zwischen Standup in Ulm (bis 10:00) und ...
+Create a feasible solution using your tools if you can, or explain why if you can't.
+```
+
+Each loop starts without the history of the previous ones. After all loops have finished, the model's answers are printed together, separated by a blank line. If a loop fails, the remaining signals are not processed.
 
 ```shell
 python -m agent --trigger
@@ -49,7 +57,7 @@ If the context's `now` time (see below) falls within the quiet hours, a triggere
 
 Pass either a prompt or `--trigger`, not both. `CONDITION` is required in both cases.
 
-At the start of every run, the agent fetches `{DATA_BASE_URL}/context.json` (current time, quiet hours, home city, and signals) and adds it to the system prompt. If the context cannot be fetched, the run fails.
+At the start of every run, the agent fetches `{DATA_BASE_URL}/context.json` (current time, quiet hours, home city, and signals). Only the current time and home city are added to the system prompt. The quiet hours are only used to skip triggered runs, and the signals only as the task of a triggered run. If the context cannot be fetched, the run fails.
 
 The program prints the model's response. If an error occurs, it prints the error message and the path of the log file with details. If your `python` command uses another installation, run it with the Python environment where the dependencies are installed.
 
@@ -83,7 +91,7 @@ In its current form, this violates the ninth Amershi guideline (Support efficien
 
 Each run writes JSON Lines events to `log/YYYY-MM-DD.jsonl` (UTC date). Every entry contains a timestamp, a run ID, the event type, the tool name and arguments, whether it succeeded, the model, the condition, and, for tool results, the duration in milliseconds.
 
-Event types: `context`, `user_task`, `tool_call`, `tool_result`, `approval_request`, `approval_granted`, `approval_denied`, `final`, `error`. The `user_task` event also records whether the run was started with `--trigger`; for triggered runs its message is `null`. A skipped triggered run logs a `final` event with `"skipped": "quiet_hours"` or `"skipped": "no_signals"`.
+Event types: `context`, `user_task`, `tool_call`, `tool_result`, `approval_request`, `approval_granted`, `approval_denied`, `final`, `error`. The `user_task` event records the task sent to the model and whether the run was started with `--trigger`. In triggered runs, each signal's `user_task` and `final` events also carry its `signal_index` (starting at 1); all loops of a run share one run ID. A skipped triggered run logs no `user_task`, only a `final` event with `"skipped": "quiet_hours"` or `"skipped": "no_signals"`.
 
 ## Project structure
 

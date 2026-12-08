@@ -16,7 +16,7 @@ def get_task() -> tuple[Optional[str], bool]:
     parser.add_argument(
         "--trigger",
         action="store_true",
-        help="Start the agent without a task.",
+        help="Start the agent with the context's signals as the task.",
     )
     args = parser.parse_args()
 
@@ -52,6 +52,28 @@ def check_no_signals(context: ContextData) -> tuple[bool, str]:
     return True, "Run skipped: the context contains no signals."
 
 
+def run_task(
+    task: str,
+    context: ContextData,
+    run_logger: Logger,
+    condition: str,
+    signal_index: Optional[int] = None,
+) -> str:
+    """Run one agent loop for a task and log its start and result."""
+    log_args = {"trigger": signal_index is not None}
+    if signal_index is not None:
+        log_args["signal_index"] = signal_index
+
+    run_logger.log_event(Event.USER_TASK, args={"message": task, **log_args})
+
+    #call OpenAI API with request
+
+    content = run_agent_loop(task, context, run_logger, condition)
+
+    run_logger.log_event(Event.FINAL, args={"message": content, **log_args})
+    return content
+
+
 def main() -> str:
     condition = os.environ.get("CONDITION", "").strip().lower()
 
@@ -71,32 +93,35 @@ def main() -> str:
         context = Context.fetch()
         run_logger.log_event(Event.CONTEXT, args=context.to_json())
 
-        run_logger.log_event(
-            Event.USER_TASK, args={"message": task, "trigger": triggered}
-        )
+        if not triggered:
+            return run_task(task, context, run_logger, condition)
 
-        if triggered:
-            skip, content = check_quiet_hours(context)
-            if skip:
-                run_logger.log_event(
-                    Event.FINAL, args={"message": content, "skipped": "quiet_hours"}
-                )
-                return content
+        skip, content = check_quiet_hours(context)
+        if skip:
+            run_logger.log_event(
+                Event.FINAL, args={"message": content, "skipped": "quiet_hours"}
+            )
+            return content
 
-            skip, content = check_no_signals(context)
-            if skip:
-                run_logger.log_event(
-                    Event.FINAL, args={"message": content, "skipped": "no_signals"}
-                )
-                return content
+        skip, content = check_no_signals(context)
+        if skip:
+            run_logger.log_event(
+                Event.FINAL, args={"message": content, "skipped": "no_signals"}
+            )
+            return content
 
-        #call OpenAI API with request
+        # One agent loop per signal, one after the other.
+        answers = []
+        for signal_index, signal in enumerate(context.signals, start=1):
+            task = (
+                f"You have been activated for the following reason:\n"
+                f"{signal.to_prompt()}\n"
+                f"Create a feasible solution using your tools if you can, or briefly explain why if you can't."
+            )
+            content = run_task(task, context, run_logger, condition, signal_index)
+            answers.append(content)
+        return "\n\n".join(answers)
 
-        content = run_agent_loop(task, context, run_logger, condition)
-
-        run_logger.log_event(Event.FINAL, args={"message": content})
-        return content
-    
     except Exception as error:
         run_logger.log_event(
             Event.ERROR,

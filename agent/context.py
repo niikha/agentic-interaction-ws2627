@@ -13,6 +13,9 @@ class Signal:
     type: str
     note: str
 
+    def to_prompt(self) -> str:
+        return f"- {self.type}: {self.note}"
+
 
 @dataclass(frozen=True)
 class QuietHours:
@@ -58,7 +61,6 @@ class ContextData:
         return self.quiet_hours.contains(self.now.time())
 
     def to_json(self) -> dict[str, Any]:
-        """Return the context in the same format as context.json."""
         return {
             "now": self.now.isoformat(timespec="minutes"),
             "quiet_hours": [
@@ -72,19 +74,12 @@ class ContextData:
         }
 
     def to_prompt(self) -> str:
-        """Describe the context for the system prompt."""
-        lines = [
-            f"Current date and time: {self.now.strftime('%Y-%m-%d %H:%M')}",
-            f"Home city: {self.home}",
-            f"Quiet hours: {self.quiet_hours.start.strftime('%H:%M')} "
-            f"to {self.quiet_hours.end.strftime('%H:%M')}",
-        ]
-        if self.signals:
-            lines.append("Signals:")
-            lines.extend(f"- {signal.type}: {signal.note}" for signal in self.signals)
-        else:
-            lines.append("Signals: none")
-        return "\n".join(lines)
+        return "\n".join(
+            [
+                f"Current date and time: {self.now.strftime('%Y-%m-%d %H:%M')}",
+                f"Home city: {self.home}",
+            ]
+        )
 
 
 class Context:

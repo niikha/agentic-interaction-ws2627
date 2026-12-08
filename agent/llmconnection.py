@@ -1,5 +1,4 @@
 import os
-from typing import Optional
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -31,19 +30,19 @@ SYSTEM_PROMPT = (
 
 
 def run_agent_loop(
-    message: Optional[str],
+    message: str,
     context: ContextData,
     run_logger: Logger,
     condition: str,
 ) -> str:
-    """Run the tool-calling loop. With message=None (--trigger), the model only gets the system prompt."""
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
     tool_provider = ToolProvider(run_logger, condition)
     tool_definitions = tool_provider.get_tool_definitions()
     system_prompt = f"{SYSTEM_PROMPT}\n\nContext:\n{context.to_prompt()}"
-    messages = [{"role": "system", "content": system_prompt}]
-    if message is not None:
-        messages.append({"role": "user", "content": message})
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": message},
+    ]
 
     for tool_round in range(MAX_TOOL_ROUNDS + 1):
         completion = client.chat.completions.create(
