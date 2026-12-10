@@ -3,7 +3,9 @@ from typing import Any, Dict, List
 
 from ..logger import Event, Logger
 from ..utils import Utils
+from .noteslist import NotesList
 from .readcalendar import ReadCalendar
+from .readnote import ReadNote
 from .tool import Tool
 from .transit import Transit
 from .weather import Weather
@@ -20,7 +22,9 @@ class ToolProvider:
             WriteCalendar(run_logger),
             Weather(),
             #Weather2(),
-            Transit()
+            Transit(),
+            NotesList(),
+            ReadNote(),
             ]
 
     def get_tool_definitions(self) -> List[Dict[str, Any]]:

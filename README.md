@@ -1,6 +1,6 @@
 # Calendar, Weather, and Transit Agent
 
-A command-line agent that answers questions about your calendar, the weather, and train connections, and can add appointments to your calendar.
+A command-line agent that answers questions about your calendar, the weather, train connections, and your notes, and can add appointments to your calendar.
 
 ## Setup
 
@@ -26,7 +26,7 @@ A command-line agent that answers questions about your calendar, the weather, an
    | `OPENAI_API_KEY` | Your OpenAI API key. |
    | `OPENAI_BASE_URL` | Base URL of the OpenAI-compatible API, without the chat-completions route. |
    | `MODEL` | The model to use. It must support tool calling. |
-   | `DATA_BASE_URL` | Base URL of the host that provides the context, calendar, weather, and transit data. |
+   | `DATA_BASE_URL` | Base URL of the host that provides the context, calendar, weather, transit, and notes data. |
    | `CONDITION` | `direct` or `preview`. Decides whether the agent asks before adding appointments (see [Approval](#approval)). Required. |
    | `NOW` | Optional. Overrides the current time, e.g. `2026-10-29T07:20`. |
 
@@ -65,13 +65,12 @@ Pass either a request or `--trigger`, not both.
 - **`direct`**: the agent adds appointments without asking.
 - **`preview`**: the agent shows each appointment first and asks `[y\N]`. Only `y` adds it.
 
-Reading the calendar, weather, and train connections never needs approval. [DELEGATION.md](DELEGATION.md) explains which actions need approval and why.
+Reading the calendar, weather, train connections, and notes never needs approval. [DELEGATION.md](DELEGATION.md) explains which actions need approval and why.
 
 ## Limitations
 
 - Appointments the agent adds are saved locally in `var/calendar.jsonl`. The agent does not see them when it reads your calendar.
 - Appointments can't be undone or changed through the agent.
-
 ## Logs
 
 Each run is logged to `log/YYYY-MM-DD.jsonl`. If an error occurs, the agent prints the error and the path of the log file.
